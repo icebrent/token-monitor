@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "radius": {"window":20,"compact":16,"card":12,"button":8,"track":5},
+  "spacing":{"window":14,"card":12,"gap":8,"section":16},
+  "size":{"progress":6,"dot":7,"actionWidth":24,"actionHeight":26},
+  "dark":{"bg":"#E0111318","panel":"#0EFFFFFF","line":"#1AFFFFFF","text":"#F5F7FB","muted":"#9CA6B8","green":"#88E0BF","blue":"#7AA8FF","warning":"#F2C16D","danger":"#FF9292","sheet":"#F714161C"},
+  "light":{"bg":"#E8F6F8FC","panel":"#0E0F1E37","line":"#1F192D4B","text":"#162033","muted":"#667085","green":"#167A61","blue":"#315FD0","warning":"#936000","danger":"#C13E45","sheet":"#FAF6F8FC"}
+}

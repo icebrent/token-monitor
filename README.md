@@ -1,7 +1,7 @@
 # Codex Usage Dashboard
 
-沿用现有 Electron 透明悬浮窗、tray 和视觉风格，改为剩余额度优先的单页 Usage HUD。
-默认展开与最小尺寸统一为 440×690（按屏幕工作区适配），mini mode 为 248×64。
+按 Monitor 系列 v1 重建的 Electron 常驻监控窗。默认 378×676，紧凑模式 268×136，紧凑设置 268×268。
+小工作区按屏幕可用范围收缩，内容可滚动。与 System Performance 一样使用同色不透明底，禁止手动调整大小，90% opacity 开启为 90%，关闭为 100%。
 为了兼容已有设置，应用标识和 userData 目录仍保留 `Codex Offline Monitor`。
 官方 CLI 会访问 Codex backend，应用不再是完全离线的本地 token 分析器。
 
@@ -26,20 +26,11 @@ Renderer → preload IPC → Electron main → codexAppServerClient
 
 ## 单页界面与数据口径
 
-- 首屏优先显示 5-hour / Weekly 的 `% LEFT` 和相对 reset 时间；进度条表示剩余，隐藏 `% used`；数字 30px、LEFT 18px，窗口标签 15px。
-- Month to date、Lifetime 采用标题在左、数字在右的等宽摘要区域，共用淡背景，Lifetime 使用 compact number（如 `3.33B`），
-  tooltip 显示完整数字。Peak、streak、longest turn、Active Days 为紧凑次级网格。
-- Last 28 Days 是 28px 高的 sparkline；六个月 heatmap 保留月份标签，按窗口宽度压缩格子。
-  两种图表 hover 显示简短日期和完整 token 数，tooltip 跟随鼠标并避开当前格与窗口边缘。
-  Sparkline 零 bucket 显示 `0 tokens`；heatmap 零 bucket 显示 `No usage`，缺失 bucket 保留未知提示。
-- 不再有 Overview / Activity tabs、逐日长表、独立 Settings 页面或导出入口。
-- 工具栏提供 Theme（System → Dark → Light）、Refresh、Preferences、mini mode、收起到托盘和退出。
-  System 跟随系统主题。设置小弹层保留透明度、1/5/15 分钟或 Manual 刷新，默认 5 分钟；
-  Status 点击展开 RPC diagnostics，正常主界面只显示 `Official · Updated HH:mm`。
-- mini mode 将 `5h 71%` 与 `W 23%` 分组，以淡竖线分隔；灰色小标签搭配等宽数字和 2px 剩余进度条。
-  剩余 >30% 为薄荷绿、>10% 且 ≤30% 为琥珀色、≤10% 为柔和红色，适配深浅主题；只显示有数据的窗口。hover 显示 remaining 和 reset，
-  点击额度恢复展开窗口，左侧状态点区域可拖动。
-- Credits 仅作为顶部条件小卡片：零 balance / 零 reset credits 隐藏；有 reset credits、非零 balance、
+- 5h remaining 和 Weekly remaining 从顶部顺时针显示剩余额度及重置时间。剩余超过 30% 为 Healthy，超过 10% 至 30% 为 Low，其余为 Critical。额度请求失败时标注 Last known，失败原因和上次读取时间按接口区分。
+- Token usage 显示订阅徽标、本月、累计和 28 天趋势。柱高按用量与峰值之比的平方根计算，正值至少 4px，零值为灰线，缺测留空。Activity 每页六个日历月，可向前翻到官方返回的最早月份，首周不补上月数据。悬停查看日期和完整数值。热力图空框表示未提供，实心灰格表示已提供的零用量。下方显示峰值、连续天数和最长回合。
+- 标题栏可拖动。太阳或月亮直接切换深浅色，Preferences 提供 Always on top、System theme、90% opacity及可展开的 Status 诊断。Esc 或点击外部关闭设置。
+- 紧凑模式显示 Codex 额度和 6px 剩余条。点击额度、展开按钮或按 Esc 恢复。手动刷新可在主窗或托盘菜单操作。
+- Credits 仅在有相应数据时显示，零 balance / 零 reset credits 隐藏；有 reset credits、非零 balance、
   Unlimited 或 individual limit 时显示。异常状态才显示警告。
 
 直接值：`summary.lifetimeTokens`、`peakDailyTokens`、`currentStreakDays`、`longestStreakDays`、
@@ -52,10 +43,10 @@ rateLimitReachedType、reset credits availableCount。不会用 daily 合计替�
 - Month to date：仅对当前月第一天到今天的 official buckets 求和，说明为
   `Calculated from official daily activity`。当前月每个日期都有 bucket 才认为完整，否则标注 `partial`；
   没有当前月 bucket 或合计超出 safe integer 范围时隐藏。
-- Active Days：与 heatmap 相同的最近六个日历月（本月及前五个月，截止今天），只计 supplied buckets 中
+- Active Days：与 heatmap 相同的当前页六个日历月，只计 supplied buckets 中
   `tokens > 0` 的天数，并注明范围；不把缺失日期当零 usage。
-- Last 28 Days：取截至今天最后 28 个官方 daily buckets，保留 zero-token days，不足 28 个照常展示。
-- Remaining：`100 - usedPercent`，限制在 0–100；主指标为 `% LEFT`，不显示 `% used`。
+- Last 28 days 按本地今天及此前 27 个自然日排列，未提供的日期留空，零值保留悬停提示。
+- Remaining：`100 - usedPercent`，限制在 0–100；主指标为剩余百分比，不显示 `% used`。
 - turn duration、相对 reset time：格式转换；reset tooltip 显示本机时区的完整时间。
 
 可选数据缺失时隐藏，Lifetime 缺失时也隐藏。heatmap 缺失日期 tooltip 是
@@ -69,9 +60,9 @@ Credits balance、individual limit/used 保留官方字符串；当前 schema �
 
 ## 刷新与失败
 
-启动请求、手动 Refresh、按设置自动刷新（默认五分钟，Manual 停止定时 RPC）；窗口重新显示时最后成功 fetch 超过两分钟才刷新。
+启动请求、手动 Refresh、固定每分钟自动刷新；窗口重新显示时最后成功 fetch 超过两分钟才刷新。
 并发刷新共用 promise。刷新不清空数据；两个 RPC 独立保留最后成功数据与成功时间。
-失败显示 `Official data temporarily unavailable` / `Last updated HH:mm`，设置弹层的 diagnostics 列出 endpoint 错误。
+刷新失败、额度限制及重置机会共用底部单行提示，点击查看完整详情，Esc 或点击外部收起。Preferences 的 Status 列出接口错误。
 
 `Official · Updated HH:mm` 仅表示客户端最近成功请求官方 RPC 的时间，不是后台入账或数据生成时间。
 Tooltip 分别显示 activity/limits 的成功请求时间；快照仅在内存，退出后不持久化。
@@ -105,35 +96,35 @@ Mock 测试不证明真实账号值与 Settings 一致；真实验收需要两�
 
 仅写入 Electron userData 的 settings/Chromium 运行状态。快照在内存，不持久化官方 usage。
 已移除导出模块、相关 IPC 和 `shell.openPath` 能力，不会删除用户以前生成的导出文件。
-旧 settings 中 exportDir 和 alwaysOnTop 不再使用；主题、透明度继续兼容，新刷新间隔缺失时默认 300 秒。窗口使用普通非置顶行为。
+保留主题，旧透明度低于 95% 时按 90% 显示，否则为 100%，忽略旧刷新间隔，读取 alwaysOnTop 布尔值，缺省不置顶。主进程记忆窗口位置，重启时限制在最近屏幕工作区。renderer 无权指定坐标。旧 exportDir 不使用。
 不会保存 RPC 原始 payload 或 stderr；debug stderr 仅报告事件。
 
 CI 保留 Ubuntu Node 22/24、macOS Node 24、Windows Node 24，分开执行 lint 和 tests；
 CLI discovery 使用具有执行权限的临时 fixture，RPC 生命周期使用 mock child process，测试不需要安装或登录 CLI。
 
-`npm run verify` 执行 ESLint 与全部 node:test，包括保留的 legacy parser、文件/网络边界、
+`npm run verify` 校验 Monitor 参数快照，执行 ESLint 与全部 node:test，包括保留的 legacy parser、文件/网络边界、
 官方握手/RPC 生命周期、映射、刷新/失败保留、聚合日期边界、remaining HUD、主题/透明度/刷新控制、
 条件 credits、精确 tooltip 与旧 UI/IPC 移除检查。没有增加依赖；chokidar 依赖仍保留，生产不使用。
 
 ## 图标与快捷启动
 
 Windows 点击“—”或托盘 `Show / Hide` 隐藏窗口后，任务栏应用按钮消失，
-仅保留系统托盘；托盘头像切换为 5h 剩余额度数字（向下取整、省略 `%`，底部细条表示剩余）。
-点击托盘图标或 `Show / Hide` 恢复窗口时，托盘恢复头像、任务栏恢复正常应用按钮。
+仅保留系统托盘；托盘图标切换为 5h 剩余额度数字（向下取整、省略 `%`，底部细条表示剩余）。
+点击托盘图标或 `Show / Hide` 恢复窗口时，托盘恢复应用图标、任务栏恢复正常应用按钮。
 “×”/Alt+F4 与托盘 Quit 彻底退出，结束本工具及其 CLI 子进程；退出后不再显示托盘数字。Windows 原生最小化也会收起到托盘。任务栏图标不再被替换；固定到任务栏的快捷方式由 Windows 管理，可能仍保留。
 数字沿用深色底与绿（>30%）/黄（>10%）/红（≤10%）配色，100% 显示完整 `100`，无 5h 数据显示 `—`。
 多个额度 bucket 优先选择 `codex`；没有明确 `codex` 且存在多个 bucket 时显示未知，避免混用不同额度。
 额度刷新失败保留最后数值，改为灰色并加小点；activity 单独失败不影响额度图标。
-托盘 hover 提示列出 5h / Weekly、重置时间、额度更新时间及失败状态，隐藏期间继续按设置刷新。
+托盘 hover 提示列出 5h / Weekly、重置时间、额度更新时间及失败状态，隐藏期间继续每分钟刷新。
 Windows 可把托盘图标收进折叠菜单；如需始终可见，请在系统设置中允许它显示。
 数字图标使用包含 16/20/24/32/40/48/64px 的 Windows ICO 静态资源，可用 `pwsh -NoLogo -NoProfile -File scripts/generate-tray-icons.ps1` 重新生成；
 运行时由主进程直接设置 ICO 文件路径，避免裁切 PNG 转换为托盘图像后的显示问题；不新增依赖或网络能力。
-图标以 `harness-pet/assets/characters/gpt-white/reference/turnaround.png` 的正面角色为参考，
-生成白发、紫瞳、双角的透明头像。`assets/icon.png` 用于通用窗口/tray 和 macOS/Linux 打包，
-`assets/icon-win.ico` 包含 16/20/24/32/40/48/64/128/256px，用于 Windows 窗口、任务栏及打包 exe。
-`assets/icon-win.png` 保留 PNG 版本。Windows 使用与 build.appId 一致的 AppUserModelID。
-原参考角色来自 harness-pet；该项目列出的画师为 [ZipZipPipe](https://space.bilibili.com/4168597)
-和 [这个刀子真甜](https://space.bilibili.com/23315338)，尚未记录角色与画师的逐一对应关系。
+应用图标采用蓝色圆弧和绿色命令提示符。执行 `pwsh -NoProfile -File scripts/generate-icon.ps1` 重新绘制。
+16/20/24px 简化为粗箭头，32/40/48/64/128/256px 保留下划线。Windows 窗口、静态托盘和 EXE 使用 `assets/icon-win.ico`，
+另有 256px 的 `icon-win.png` 和跨平台 1024px 的 `icon.png`。AppUserModelID 沿用原值，Windows 可能缓存旧图标。
+
+`src/electron/renderer/design-tokens.json` 是同级 `common-spec/monitor-series` 的 v1 快照。
+同步快照后执行 `node scripts/monitor-tokens.js --write` 生成 CSS。verify 与打包前检查生成结果，并在同级规范存在时比对快照。运行时无跨项目依赖。
 
 开发目录可把 `node_modules\electron\dist\electron.exe` 发送快捷方式到桌面，然后修改属性：
 
@@ -150,3 +141,9 @@ npm.cmd run dist:win:dir
 
 生成 `dist\win-unpacked\Codex Offline Monitor.exe`。可直接为它创建快捷方式，无需项目参数；
 移动时需保留整个 win-unpacked 目录，不能只复制 exe。此构建不发布、不安装，仍需本机安装并登录 Codex CLI。
+
+## Monitor v1 本机验收
+
+- Windows x64，Electron 43.2.0。模拟数据离屏检查普通窗深浅色、紧凑窗、紧凑设置及 310×480 窄窗，使用 100%、125%、150% 页面缩放。窄窗允许纵向滚动。另检查加载与未登录状态。
+- 9 帧 ICO 与成品 EXE 图标资源逐帧一致。检查深浅背景小尺寸、运行窗口 WM_GETICON 和 Shell SHGetFileInfo 返回图标。尚未目测资源管理器和通知区域，也未做物理多屏、真实 DPI 切换或账号用量对账。
+- 新版启动后无主动交互采样 10.03 秒，4 个应用进程共用 0.906 秒 CPU（8 逻辑处理器约 1.13%），末次私有提交合计 232.1 MiB，工作集合计 339.8 MiB（共享页可能重复）。不含 Codex CLI 子进程。短时采样不代表长期平均。

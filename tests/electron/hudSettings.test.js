@@ -18,7 +18,7 @@ test('startup and expanded minimum share complete HUD dimensions; mini restores 
       setOpacity() {} loadFile() {} on() {} once() {}
       getBounds() { return bounds; }
       setMinimumSize(width, height) { minimum = [width, height]; }
-      setSize(width, height) { Object.assign(bounds, { width, height }); }
+      setMaximumSize(width, height) { assert.deepEqual([width, height], minimum); }
       setBounds(value) { bounds = value; }
     }
   };
@@ -30,24 +30,27 @@ test('startup and expanded minimum share complete HUD dimensions; mini restores 
     __dirname: path.join(__dirname, '../../src/electron'), process });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/electron/main.js'), 'utf8'), context);
   vm.runInContext('createWindow(); registerIpc();', context);
-  assert.deepEqual([options[0].width, options[0].height, options[0].minWidth, options[0].minHeight], [440, 690, 440, 690]);
+  assert.deepEqual([options[0].width, options[0].height, options[0].minWidth, options[0].minHeight], [378, 676, 378, 676]);
   assert.equal(path.basename(options[0].icon), process.platform === 'win32' ? 'icon-win.ico' : 'icon.png');
   assert.ok(fs.existsSync(options[0].icon));
+  assert.equal(options[0].resizable, false);
   assert.equal(appId, process.platform === 'win32' ? 'local.codex.offlinemonitor' : undefined);
   const event = { sender: vm.runInContext('mainWindow.webContents', context) };
   handlers.get('window:collapse')(event);
-  assert.deepEqual(minimum, [248, 64]);
-  assert.deepEqual([bounds.width, bounds.height], [248, 64]);
+  assert.deepEqual(minimum, [268, 136]);
+  assert.deepEqual([bounds.width, bounds.height], [268, 136]);
+  handlers.get('window:preferences')(event, true);
+  assert.equal(bounds.height, 268);
   handlers.get('window:expand')(event);
-  assert.deepEqual(minimum, [440, 690]);
-  assert.deepEqual([bounds.width, bounds.height], [440, 690]);
+  assert.deepEqual(minimum, [378, 676]);
+  assert.deepEqual([bounds.width, bounds.height], [378, 676]);
   display.workArea = { x: 0, y: 0, width: 400, height: 650 };
   handlers.get('window:expand')(event);
-  assert.deepEqual(minimum, [384, 634]);
-  assert.deepEqual([bounds.width, bounds.height], [384, 634]);
+  assert.deepEqual(minimum, [378, 634]);
+  assert.deepEqual([bounds.width, bounds.height], [378, 634]);
 });
 
-test('settings IPC applies opacity, ignores legacy pin settings and validates refresh intervals including Manual', () => {
+test('settings IPC applies opacity, persists pin settings and ignores obsolete refresh choices', () => {
   const handlers = new Map(); const timers = []; const clears = []; const windowCalls = [];
   let saved = JSON.stringify({ alwaysOnTop: true, opacity: 0.94, theme: 'system', refreshIntervalSec: 300 }); let pending;
   const mockFs = { lstatSync() { if (!saved) throw new Error('missing'); return { isFile: () => true, isSymbolicLink: () => false }; },
@@ -61,19 +64,29 @@ test('settings IPC applies opacity, ignores legacy pin settings and validates re
           : name === './offlinePolicy' ? {} : require(name), __dirname: path.join(__dirname, '../../src/electron'), process,
     setInterval: (callback, ms) => { timers.push({ callback, ms }); return timers.length; }, clearInterval: (timer) => clears.push(timer) });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/electron/main.js'), 'utf8'), context);
-  context.testWindow = { webContents: {}, isDestroyed: () => false, setOpacity: (value) => windowCalls.push(['opacity', value]) };
-  vm.runInContext('mainWindow = testWindow; registerIpc(); scheduleRefresh(readSettings());', context);
-  assert.equal(timers.at(-1).ms, 300000);
-  assert.equal(vm.runInContext('readSettings().alwaysOnTop', context), undefined);
+  context.testWindow = { webContents: {}, isDestroyed: () => false, setAlwaysOnTop: (value) => windowCalls.push(['pin', value]), setOpacity: (value) => windowCalls.push(['opacity', value]) };
+  vm.runInContext('mainWindow = testWindow; registerIpc(); scheduleRefresh();', context);
+  assert.equal(timers.at(-1).ms, 60000);
+  assert.equal(vm.runInContext('readSettings().alwaysOnTop', context), true);
   const update = handlers.get('settings:update'); const event = { sender: context.testWindow.webContents };
+  assert.equal(vm.runInContext('readSettings().opacity', context), 0.9);
   const manual = update(event, { refreshIntervalSec: 0, alwaysOnTop: false, opacity: 0.9, exportDir: 'C:/ignored' });
-  assert.equal(manual.refreshIntervalSec, 0); assert.equal(timers.length, 1); assert.ok(clears.length > 0);
-  assert.equal(manual.exportDir, undefined); assert.equal(manual.alwaysOnTop, undefined);
-  assert.equal(JSON.parse(saved).alwaysOnTop, undefined);
-  assert.deepEqual(windowCalls, [['opacity', 0.9]]);
-  update(event, { refreshIntervalSec: 900 }); assert.equal(timers.at(-1).ms, 900000);
-  update(event, { refreshIntervalSec: 60 }); assert.equal(timers.at(-1).ms, 60000);
-  update(event, { refreshIntervalSec: 2 }); assert.equal(timers.at(-1).ms, 300000);
+  assert.equal(manual.refreshIntervalSec, undefined); assert.equal(timers.length, 1); assert.ok(clears.length > 0);
+  assert.equal(manual.exportDir, undefined); assert.equal(manual.alwaysOnTop, false);
+  assert.equal(JSON.parse(saved).alwaysOnTop, false);
+  assert.deepEqual(windowCalls, [['opacity', 0.9], ['pin', false]]);
+  update(event, { refreshIntervalSec: 900, opacity: 1 });
+  assert.equal(timers.length, 1);
+  assert.equal(JSON.parse(saved).opacity, 1);
   assert.throws(() => update({ sender: {} }, { theme: 'dark' }), /IPC sender/);
   assert.ok([...handlers.keys()].every((key) => !/export|openUserData/.test(key)));
+});
+
+
+test('restored positions respect negative display coordinates and disconnected screens', () => {
+  const code = fs.readFileSync(path.join(__dirname, '../../src/electron/main.js'), 'utf8');
+  const fit = vm.runInNewContext('const WORK_AREA_MARGIN = 8; (' + code.slice(code.indexOf('function boundsForDisplay'), code.indexOf('function fitWindow')) + ')');
+  const display = { workArea: { x: -1280, y: 0, width: 1280, height: 720 } };
+  const bounds = fit(display, { x: 1800, y: -300 }, { width: 378, height: 676 });
+  assert.deepEqual([bounds.x, bounds.y], [-386, 8]);
 });

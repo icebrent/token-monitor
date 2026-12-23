@@ -51,14 +51,14 @@ test('single page HUD removes tabs, daily list, export and lifetime hero wiring'
   assert.doesNotMatch(html + script, /today-card|view-select|summary-view|activity-view|daily-activity|daily-panel|settings-sheet|choose-export|export-now|open-export|open-user-data|total-delta|tokenTransition/);
   assert.doesNotMatch(main + preload, /export:|exportDir|exporter|openUserData|openPath|dialog|localPaths|codexJsonlParser/);
   assert.equal(fs.existsSync(path.join(root, 'src/shared/exporter.js')), false);
-  for (const id of ['theme-toggle', 'refresh-interval', 'settings-popover', 'compact-quota']) assert.ok(html.includes(`id="${id}"`));
+  for (const id of ['theme-toggle', 'opacity', 'settings-popover', 'compact-quota']) assert.ok(html.includes(`id="${id}"`));
 });
 test('window is compact and screen aware; production renderer stays network free', () => {
-  assert.match(main, /NORMAL_MINIMUM_SIZE = \{ width: 440, height: 690 \}/);
-  assert.match(main, /width: 248, height: 64/);
-  assert.match(main, /normalBoundsForDisplay\(display, expandedPosition\)/);
-  assert.match(main, /\[0, 60, 300, 900\]/);
-  assert.match(main, /settings.refreshIntervalSec \* 1000/);
+  assert.match(main, /NORMAL_MINIMUM_SIZE = \{ width: 378, height: 676 \}/);
+  assert.match(main, /width: 268, height: 136/);
+  assert.match(main, /boundsForDisplay\(display, settings.position, NORMAL_MINIMUM_SIZE\)/);
+  assert.doesNotMatch(html, /refresh-interval|type="range"/);
+  assert.match(main, /setInterval\(collectNow, 60000\)/);
   assert.doesNotMatch(script + html, /\bfetch\s*\(|XMLHttpRequest|WebSocket|https?:\/\//);
   assert.doesNotMatch(html + script + main, /\p{Script=Han}/u);
 });

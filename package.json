@@ -16,7 +16,7 @@
     "dist:win:dir": "electron-builder --win dir --x64 --publish never",
     "dist:linux": "electron-builder --linux --x64 --publish never",
     "lint": "eslint .",
-    "verify": "npm run lint && npm test"
+    "verify": "node scripts/monitor-tokens.js && npm run lint && npm test"
   },
   "build": {
     "appId": "local.codex.offlinemonitor",
@@ -83,7 +83,8 @@
     },
     "portable": {
       "artifactName": "Codex-Offline-Monitor-${version}.${ext}"
-    }
+    },
+    "beforePack": "./scripts/check-monitor.js"
   },
   "keywords": [
     "codex",

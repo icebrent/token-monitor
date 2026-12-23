@@ -14,10 +14,10 @@ const APP_ICON = path.join(__dirname, '..', '..', 'assets', 'icon.png');
 const WINDOW_ICON = process.platform === 'win32' ? path.join(__dirname, '..', '..', 'assets', 'icon-win.ico') : APP_ICON;
 const RENDERER_HTML = path.join(__dirname, 'renderer', 'index.html');
 const PRELOAD = path.join(__dirname, 'preload.js');
-const NORMAL_MINIMUM_SIZE = { width: 440, height: 690 };
+const NORMAL_MINIMUM_SIZE = { width: 378, height: 676 };
 const WORK_AREA_MARGIN = 8;
-const COMPACT_SIZE = { width: 248, height: 64 };
-const SETTINGS_KEYS = new Set(['opacity', 'theme', 'refreshIntervalSec']);
+const COMPACT_SIZE = { width: 268, height: 136 };
+const SETTINGS_KEYS = new Set(['alwaysOnTop', 'opacity', 'theme']);
 const SESSION_PARTITION = 'codex-offline-memory';
 const trayQuota = createTrayQuota({ portrait: WINDOW_ICON });
 
@@ -33,7 +33,7 @@ let refreshTimer = null;
 let quitting = false;
 let latestStats = null;
 let compactMode = false;
-let expandedPosition = null;
+let moveTimer;
 
 
 
@@ -42,15 +42,17 @@ function settingsPath() {
 }
 
 function defaultSettings() {
-  return { opacity: 0.94, theme: 'system', refreshIntervalSec: 300 };
+  return { alwaysOnTop: false, opacity: 1, theme: 'system' };
 }
 
 function normalizeSettings(value) {
   const input = value && typeof value === 'object' ? value : {};
   return {
-    opacity: Math.min(1, Math.max(0.55, Number(input.opacity) || 0.94)),
+    alwaysOnTop: input.alwaysOnTop === true,
+    position: Number.isSafeInteger(input.position?.x) && Number.isSafeInteger(input.position?.y)
+      ? { x: input.position.x, y: input.position.y } : null,
+    opacity: typeof input.opacity === 'number' && input.opacity > 0 && input.opacity < 0.95 ? 0.9 : 1,
     theme: ['system', 'light', 'dark'].includes(input.theme) ? input.theme : 'system',
-    refreshIntervalSec: [0, 60, 300, 900].includes(input.refreshIntervalSec) ? input.refreshIntervalSec : 300
   };
 }
 
@@ -76,11 +78,11 @@ function writeSettings(settings) {
   fs.renameSync(temporary, settingsPath());
 }
 
-function publicStats() { return { ...officialStore.snapshot, refreshIntervalSec: readSettings().refreshIntervalSec }; }
+function publicStats() { return officialStore.snapshot; }
 
-function scheduleRefresh(settings) {
+function scheduleRefresh() {
   clearInterval(refreshTimer);
-  refreshTimer = settings.refreshIntervalSec ? setInterval(collectNow, settings.refreshIntervalSec * 1000) : null;
+  refreshTimer = setInterval(collectNow, 60000);
 }
 
 async function collectNow({ onShow = false } = {}) {
@@ -96,14 +98,15 @@ async function collectNow({ onShow = false } = {}) {
 function applyWindowSettings(settings) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   mainWindow.setOpacity(settings.opacity);
+  mainWindow.setAlwaysOnTop(settings.alwaysOnTop);
 }
 
-function normalBoundsForDisplay(display, position = null) {
+function boundsForDisplay(display, position, size) {
   const workArea = display.workArea;
   const availableWidth = Math.max(1, workArea.width - WORK_AREA_MARGIN * 2);
   const availableHeight = Math.max(1, workArea.height - WORK_AREA_MARGIN * 2);
-  const width = Math.min(NORMAL_MINIMUM_SIZE.width, availableWidth);
-  const height = Math.min(NORMAL_MINIMUM_SIZE.height, availableHeight);
+  const width = Math.min(size.width, availableWidth);
+  const height = Math.min(size.height, availableHeight);
   const bounds = { width, height };
   if (position) {
     bounds.x = Math.min(
@@ -118,25 +121,39 @@ function normalBoundsForDisplay(display, position = null) {
   return bounds;
 }
 
-function normalMinimumSize(bounds) {
-  return {
-    width: Math.min(NORMAL_MINIMUM_SIZE.width, bounds.width),
-    height: Math.min(NORMAL_MINIMUM_SIZE.height, bounds.height)
-  };
+function fitWindow(size) {
+  const { x, y } = mainWindow.getBounds();
+  const bounds = boundsForDisplay(screen.getDisplayNearestPoint({ x, y }), { x, y }, size);
+  mainWindow.setMinimumSize(bounds.width, bounds.height);
+  mainWindow.setMaximumSize(bounds.width, bounds.height);
+  mainWindow.setBounds(bounds);
+}
+
+function savePosition() {
+  clearTimeout(moveTimer);
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  const { x, y } = mainWindow.getBounds();
+  try {
+    writeSettings({ ...readSettings(), position: { x, y } });
+  } catch (_) {
+    // A read-only settings directory must not prevent the window from closing.
+  }
 }
 
 function createWindow() {
   const settings = readSettings();
-  const initialBounds = normalBoundsForDisplay(screen.getPrimaryDisplay());
-  const initialMinimum = normalMinimumSize(initialBounds);
+  const display = settings.position ? screen.getDisplayNearestPoint(settings.position) : screen.getPrimaryDisplay();
+  const initialBounds = boundsForDisplay(display, settings.position, NORMAL_MINIMUM_SIZE);
   mainWindow = new BrowserWindow({
     ...initialBounds,
-    minWidth: initialMinimum.width,
-    minHeight: initialMinimum.height,
+    minWidth: initialBounds.width,
+    minHeight: initialBounds.height,
+    alwaysOnTop: settings.alwaysOnTop,
     show: false,
     transparent: true,
     frame: false,
-    resizable: true,
+    resizable: false,
+    maximizable: false,
     backgroundColor: '#00000000',
     icon: WINDOW_ICON,
     webPreferences: {
@@ -154,6 +171,10 @@ function createWindow() {
   });
   lockWebContents(mainWindow.webContents, RENDERER_HTML);
   mainWindow.setOpacity(settings.opacity);
+  mainWindow.on('move', () => {
+    clearTimeout(moveTimer);
+    moveTimer = setTimeout(savePosition, 400);
+  });
   mainWindow.loadFile(RENDERER_HTML);
   mainWindow.on('show', () => {
     mainWindow.setSkipTaskbar(false);
@@ -172,7 +193,7 @@ function createTray() {
   tray.setToolTip(APP_NAME);
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Show / Hide', click: () => toggleWindow() },
-    { label: 'Refresh Official Usage', click: () => collectNow() },
+    { label: 'Refresh official usage', click: () => collectNow() },
     { type: 'separator' },
     { label: 'Quit', click: quitApplication }
   ]));
@@ -238,28 +259,21 @@ function registerIpc() {
     const next = normalizeSettings({ ...current, ...accepted });
     writeSettings(next);
     applyWindowSettings(next);
-    scheduleRefresh(next);
     return next;
   });
   ipcMain.handle('window:collapse', (event) => {
     requireMainSender(event);
-    if (!compactMode) {
-      const { x, y } = mainWindow.getBounds();
-      expandedPosition = { x, y };
-    }
     compactMode = true;
-    mainWindow.setMinimumSize(COMPACT_SIZE.width, COMPACT_SIZE.height);
-    mainWindow.setSize(COMPACT_SIZE.width, COMPACT_SIZE.height, true);
+    fitWindow(COMPACT_SIZE);
+  });
+  ipcMain.handle('window:preferences', (event, open) => {
+    requireMainSender(event);
+    if (compactMode) fitWindow(open === true ? { ...COMPACT_SIZE, height: 268 } : COMPACT_SIZE);
   });
   ipcMain.handle('window:expand', (event) => {
     requireMainSender(event);
-    const targetPoint = expandedPosition || mainWindow.getBounds();
-    const display = screen.getDisplayNearestPoint({ x: targetPoint.x, y: targetPoint.y });
-    const bounds = normalBoundsForDisplay(display, expandedPosition);
-    const minimum = normalMinimumSize(bounds);
-    mainWindow.setBounds(bounds, true);
-    mainWindow.setMinimumSize(minimum.width, minimum.height);
     compactMode = false;
+    fitWindow(NORMAL_MINIMUM_SIZE);
   });
   ipcMain.on('window:minimize', (event) => {
     requireMainSender(event);
@@ -280,12 +294,13 @@ app.whenReady().then(() => {
   createWindow();
   createTray();
   collectNow();
-  scheduleRefresh(readSettings());
+  scheduleRefresh();
 });
 
 app.on('before-quit', () => {
   quitting = true;
   clearInterval(refreshTimer);
+  savePosition();
   officialClient.close();
 });
 

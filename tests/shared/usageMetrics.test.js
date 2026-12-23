@@ -24,10 +24,10 @@ test('MTD excludes other months and future days and marks incomplete calendar co
 test('Active Days counts positive supplied buckets within the same six calendar months as heatmap', () => {
   assert.equal(activity([{ date: '2026-04-30', tokens: 10 }, { date: '2026-05-01', tokens: 1 }, { date: '2026-10-01', tokens: 0 }, { date: '2026-10-02', tokens: 12 }, { date: '2026-10-03', tokens: 20 }], now).activeDays, 2);
 });
-test('last 28 buckets preserve zero-token days in order', () => {
+test('last 28 calendar days preserve zero-token days in order', () => {
   const daily = Array.from({ length: 30 }, (_, i) => ({ date: `2026-09-${String(i + 1).padStart(2, '0')}`, tokens: i % 2 }));
   const trend = activity(daily, now).trend;
-  assert.equal(trend.length, 28); assert.equal(trend[0].date, '2026-09-03'); assert.equal(trend[0].tokens, 0);
+  assert.equal(trend.length, 26); assert.equal(trend[0].date, '2026-09-05'); assert.equal(trend[0].tokens, 0);
 });
 test('turn duration, plan and relative resets retain null and use local full reset time', () => {
   assert.equal(duration(1122), '18m 42s'); assert.equal(duration(3840), '1h 04m'); assert.equal(duration(0), '0s'); assert.equal(duration(null), null);

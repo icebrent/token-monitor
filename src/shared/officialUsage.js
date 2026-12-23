@@ -62,7 +62,7 @@ function mapRateLimits(response) {
 
 function emptyOfficial() {
   return { source: 'Official', collectedAt: '', periods: {}, history: { daily: [], summary: {} }, limits: [], planType: null,
-    ordinaryUsageAllowed: null, rateLimitResetCredits: null, cliStatus: 'disconnected', refreshIntervalSec: 300,
+    ordinaryUsageAllowed: null, rateLimitResetCredits: null, cliStatus: 'disconnected',
     status: 'loading', error: '', errors: {} };
 }
 

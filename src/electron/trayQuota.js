@@ -15,10 +15,10 @@ function quotaPresentation(snapshot) {
     const window = windows.find((entry) => entry.windowDurationMins === duration);
     if (!Number.isFinite(window?.remainingPercent)) return [];
     const label = duration === 300 ? '5h' : 'Weekly';
-    const reset = Number.isFinite(window.resetsAt) ? ` (resets ${new Date(window.resetsAt * 1000).toLocaleString()})` : '';
+    const reset = Number.isFinite(window.resetsAt) ? ` (resets ${new Date(window.resetsAt * 1000).toLocaleString('en-US')})` : '';
     return [`${label} ${Math.floor(Math.min(100, Math.max(0, window.remainingPercent)))}% left${reset}`];
   });
-  const updated = snapshot?.limitsUpdatedAt ? new Date(snapshot.limitsUpdatedAt).toLocaleString() : '';
+  const updated = snapshot?.limitsUpdatedAt ? new Date(snapshot.limitsUpdatedAt).toLocaleString('en-US') : '';
   return {
     value, stale,
     tooltip: [value === null ? '5h limits unavailable' : '', ...details,

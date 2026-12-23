@@ -65,6 +65,7 @@
     const cells = [];
     const monthLabels = [];
     for (let key = start; key <= maxDate; key = addDaysUTC(key, 1)) {
+      if (key < minDate) continue;
       const days = Math.round((Date.parse(`${key}T00:00:00Z`) - startMs) / 86400000);
       const column = Math.floor(days / 7);
       const row = dayOfWeekSun(key);

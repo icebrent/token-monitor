@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('codexOffline', {
     update: (patch) => ipcRenderer.invoke('settings:update', patch)
   },
   window: {
+    preferences: (open) => ipcRenderer.invoke('window:preferences', open),
     collapse: () => ipcRenderer.invoke('window:collapse'),
     expand: () => ipcRenderer.invoke('window:expand'),
     minimize: () => ipcRenderer.send('window:minimize'),

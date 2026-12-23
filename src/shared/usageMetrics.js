@@ -22,7 +22,7 @@
         tokens: monthTokens, partial: dates.size !== now.getDate(), startDate: monthStart, endDate: today
       } : null,
       activeDays: rows.filter((day) => day.date >= sixMonthStart && day.tokens > 0).length,
-      sixMonthStart, endDate: today, trend: rows.slice(-28)
+      sixMonthStart, endDate: today, trend: rows.filter((day) => Date.parse(day.date) >= Date.parse(today) - 27 * 86400000)
     };
   }
   function duration(seconds) {
