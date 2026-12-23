@@ -99,7 +99,7 @@ Mock 测试不证明真实账号值与 Settings 一致；真实验收需要两�
 保留主题，旧透明度低于 95% 时按 90% 显示，否则为 100%，忽略旧刷新间隔，读取 alwaysOnTop 布尔值，缺省不置顶。主进程记忆窗口位置，重启时限制在最近屏幕工作区。renderer 无权指定坐标。旧 exportDir 不使用。
 不会保存 RPC 原始 payload 或 stderr；debug stderr 仅报告事件。
 
-CI 保留 Ubuntu Node 22/24、macOS Node 24、Windows Node 24，分开执行 lint 和 tests；
+项目在本地执行验证，推送和拉取请求不会触发 GitHub Actions 自动测试。
 CLI discovery 使用具有执行权限的临时 fixture，RPC 生命周期使用 mock child process，测试不需要安装或登录 CLI。
 
 `npm run verify` 校验 Monitor 参数快照，执行 ESLint 与全部 node:test，包括保留的 legacy parser、文件/网络边界、
