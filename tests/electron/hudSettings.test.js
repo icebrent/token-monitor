@@ -10,6 +10,7 @@ test('startup and expanded minimum share complete HUD dimensions; mini restores 
   const display = { workArea: { x: 0, y: 0, width: 1920, height: 1080 } };
   let minimum; let bounds; let appId;
   const electron = {
+    nativeTheme: {},
     app: { setName() {}, setAppUserModelId(value) { appId = value; }, setPath() {}, getPath: () => path.join(__dirname, 'missing-settings-fixture'), whenReady: () => ({ then() {} }), on() {} },
     ipcMain: { handle: (key, handler) => handlers.set(key, handler), on() {} },
     screen: { getPrimaryDisplay: () => display, getDisplayNearestPoint: () => display },
@@ -56,12 +57,13 @@ test('settings IPC applies opacity, persists pin settings and ignores obsolete r
   const mockFs = { lstatSync() { if (!saved) throw new Error('missing'); return { isFile: () => true, isSymbolicLink: () => false }; },
     readFileSync: () => saved, mkdirSync() {}, writeFileSync: (_, text) => { pending = text; }, renameSync: () => { saved = pending; } };
   const electron = { app: { setName() {}, setAppUserModelId() {}, setPath() {}, getPath: () => 'C:/test', whenReady: () => ({ then() {} }), on() {} },
+    nativeTheme: {},
     ipcMain: { handle: (key, handler) => handlers.set(key, handler), on() {} } };
   const context = vm.createContext({ require: (name) => name === 'electron' ? electron : name === 'node:fs' ? mockFs
     : name === './codexAppServerClient' ? { CodexAppServerClient: class {} }
       : name === '../shared/officialUsage' ? { OfficialUsageStore: class {} }
         : name === './trayQuota' ? require('../../src/electron/trayQuota')
-          : name === './offlinePolicy' ? {} : require(name), __dirname: path.join(__dirname, '../../src/electron'), process,
+          : name === './offlinePolicy' ? {} : require(name), __dirname: path.join(__dirname, '../../src/electron'), process: { platform: 'win32' },
     setInterval: (callback, ms) => { timers.push({ callback, ms }); return timers.length; }, clearInterval: (timer) => clears.push(timer) });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/electron/main.js'), 'utf8'), context);
   context.testWindow = { webContents: {}, isDestroyed: () => false, setAlwaysOnTop: (value) => windowCalls.push(['pin', value]), setOpacity: (value) => windowCalls.push(['opacity', value]) };
@@ -78,7 +80,14 @@ test('settings IPC applies opacity, persists pin settings and ignores obsolete r
   update(event, { refreshIntervalSec: 900, opacity: 1 });
   assert.equal(timers.length, 1);
   assert.equal(JSON.parse(saved).opacity, 1);
+  for (const theme of ['light', 'dark', 'system', 'invalid']) {
+    const expected = theme === 'invalid' ? 'system' : theme;
+    assert.equal(update(event, { theme }).theme, expected);
+    assert.equal(electron.nativeTheme.themeSource, expected);
+    assert.equal(JSON.parse(saved).theme, expected);
+  }
   assert.throws(() => update({ sender: {} }, { theme: 'dark' }), /IPC sender/);
+  assert.equal(electron.nativeTheme.themeSource, 'system');
   assert.ok([...handlers.keys()].every((key) => !/export|openUserData/.test(key)));
 });
 

@@ -10,6 +10,7 @@ test('minimize and Show / Hide use tray; quit button and native close exit the a
   const events = new Map(); const ipc = new Map(); const calls = [];
   let window; let visible = true; let minimized = false; let ready;
   const electron = {
+    nativeTheme: {},
     app: { setName() {}, setAppUserModelId() {}, setPath() {}, getPath: () => 'missing-settings', whenReady: () => ({ then: (fn) => { ready = fn; } }), on() {}, quit() { calls.push(['quit']); } },
     ipcMain: { handle() {}, on: (name, fn) => ipc.set(name, fn) },
     session: { defaultSession: {}, fromPartition: () => ({}) },
@@ -17,6 +18,7 @@ test('minimize and Show / Hide use tray; quit button and native close exit the a
     nativeImage: { createFromPath: () => ({ resize: () => 'portrait' }) },
     Menu: { buildFromTemplate: (items) => items },
     Tray: class {
+      constructor() { assert.equal(electron.nativeTheme.themeSource, 'dark'); }
       setToolTip() {} setContextMenu(items) { this.menu = items; } on() {}
     },
     BrowserWindow: class {
@@ -32,9 +34,12 @@ test('minimize and Show / Hide use tray; quit button and native close exit the a
     }
   };
   const snapshot = { limits: [], errors: {} };
-  const context = vm.createContext({ __dirname: path.join(__dirname, '../../src/electron'), process,
+  const context = vm.createContext({ __dirname: path.join(__dirname, '../../src/electron'), process: { platform: 'win32' },
     setInterval: () => 1, clearInterval() {},
-    require: (name) => name === 'electron' ? electron : name === 'node:fs' ? { mkdirSync() {}, lstatSync() { throw Error('missing'); } }
+    require: (name) => name === 'electron' ? electron : name === 'node:fs' ? {
+      mkdirSync() {}, lstatSync: () => ({ isFile: () => true, isSymbolicLink: () => false }),
+      readFileSync: () => JSON.stringify({ theme: 'dark' })
+    }
       : name === './codexAppServerClient' ? { CodexAppServerClient: class {} }
         : name === '../shared/officialUsage' ? { OfficialUsageStore: class { constructor() { this.snapshot = snapshot; } async refresh() {} async refreshOnShow() {} } }
           : name === './offlinePolicy' ? { lockWebContents() {}, installOfflineSessionPolicy() {} }
@@ -44,6 +49,7 @@ test('minimize and Show / Hide use tray; quit button and native close exit the a
   ready(); await new Promise(setImmediate); calls.length = 0;
   ipc.get('window:minimize')({ sender: window.webContents });
   assert.equal(visible, false);
+  assert.equal(electron.nativeTheme.themeSource, 'dark');
   assert.deepEqual(calls[0], ['skipTaskbar', true]);
   assert.deepEqual(calls.at(-1), ['quota', true]);
   assert.throws(() => ipc.get('window:minimize')({ sender: {} }), /IPC sender/);

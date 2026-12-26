@@ -2,7 +2,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { app, BrowserWindow, ipcMain, Menu, nativeImage, screen, session, Tray } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, nativeImage, nativeTheme, screen, session, Tray } = require('electron');
 const { CodexAppServerClient } = require('./codexAppServerClient');
 const { OfficialUsageStore } = require('../shared/officialUsage');
 const { installOfflineSessionPolicy, lockWebContents } = require('./offlinePolicy');
@@ -95,7 +95,12 @@ async function collectNow({ onShow = false } = {}) {
   return latestStats;
 }
 
+function applyNativeTheme(settings) {
+  if (process.platform === 'win32') nativeTheme.themeSource = settings.theme;
+}
+
 function applyWindowSettings(settings) {
+  applyNativeTheme(settings);
   if (!mainWindow || mainWindow.isDestroyed()) return;
   mainWindow.setOpacity(settings.opacity);
   mainWindow.setAlwaysOnTop(settings.alwaysOnTop);
@@ -142,6 +147,7 @@ function savePosition() {
 
 function createWindow() {
   const settings = readSettings();
+  applyNativeTheme(settings);
   const display = settings.position ? screen.getDisplayNearestPoint(settings.position) : screen.getPrimaryDisplay();
   const initialBounds = boundsForDisplay(display, settings.position, NORMAL_MINIMUM_SIZE);
   mainWindow = new BrowserWindow({
