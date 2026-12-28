@@ -1,10 +1,17 @@
-# AGENTS.md
+<!-- common-spec/engineering v1.0 begin -->
+## 通用工程约定
 
-## Language and Git
+- 与用户用简体中文沟通。先读项目指令和相关实现，确认范围，保护已有改动。Windows 默认使用 PowerShell 7。
+- 仅在用户明确要求时分别执行 commit、push、PR 或部署。只要求 push 时先核对分支和已有提交，不新增提交。分支名使用英文，PR 标题和描述默认英文。不重写历史。
+- 提交前检查变更、暂存范围、测试结果和 README。使用英文 Conventional Commits，格式为 `<type>(<scope>): <subject>`。类型用 feat、fix、docs、style、refactor、perf、test、build、ci、chore 或 revert。模块用小写英文、数字和连字符，标题用英文祈使句，不加句号，整行原则上不超过 72 字符。需要时空一行以英文说明原因、影响和验证。不添加 AI 联合作者署名。
+- 仅修改任务所需内容，按项目执行适用的测试、构建和验收。区分模拟与实测、提交与部署，说明失败、未验证项和风险。项目规则有冲突时保留原文，先解决冲突再执行相关操作。
+- 不泄露密钥、账号数据、私有仓库信息或真实样本。最小化权限和数据访问，测试使用隔离数据。破坏性操作须明确授权。不擅改仓库名称、可见性、许可证或设置。
+- 每次修改后检查 README 和相关文档，仅在事实变化或说明缺失时更新。README 正文使用中文，保留必要的原文标识和项目约束。适用的系列规范独立维护。
+<!-- common-spec/engineering end -->
 
-- Communicate with the user in Simplified Chinese.
-- Use concise English conventional commit messages: `<type>(<scope>): <subject>`.
-- Verify the exact staged scope before each commit. Do not add AI co-author trailers.
+## 项目特有约定
+
+遵循 Monitor v1，界面保持英文。使用项目内的参数快照，按 README 验证托盘主题和窗口行为。
 
 ## Commands
 
@@ -12,7 +19,7 @@
 npm start       # launch the local Electron widget
 npm test        # node:test suite
 npm run lint    # ESLint
-npm run verify  # lint + tests
+npm run verify  # Monitor snapshot + lint + tests
 npm run pack    # unpacked platform build in dist/
 ```
 

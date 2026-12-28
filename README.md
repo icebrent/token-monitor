@@ -1,6 +1,6 @@
 # Codex Usage Dashboard
 
-按 Monitor 系列 v1 重建的 Electron 常驻监控窗。默认 378×676，紧凑模式 268×136，紧凑设置 268×268。
+这是按 Monitor 系列 v1 设计的 Electron 常驻监控窗，用于查看 Codex 使用量、剩余额度和重置时间。默认 378×676，紧凑模式 268×136，紧凑设置 268×268。
 小工作区按屏幕可用范围收缩，内容可滚动。与 System Performance 一样使用同色不透明底，禁止手动调整大小，90% opacity 开启为 90%，关闭为 100%。
 为了兼容已有设置，应用标识和 userData 目录仍保留 `Codex Offline Monitor`。
 官方 CLI 会访问 Codex backend，应用不再是完全离线的本地 token 分析器。
@@ -72,7 +72,7 @@ Tooltip 分别显示 activity/limits 的成功请求时间；快照仅在内存�
 process exit。旧 CLI 或当前账号/backend 可能不支持 experimental usage；此时没有 parser fallback。
 JSON bigint 超出 JavaScript safe integer 范围时拒绝显示，避免静默舍入。
 
-## 本地运行与验证
+## 安装、运行与构建
 
 需要 Node.js 22.13+、已安装官方 Codex CLI，且已在正常终端使用 CLI 登录目标账号。
 不需要向本应用提供 API key 或 token。
@@ -80,6 +80,11 @@ JSON bigint 超出 JavaScript safe integer 范围时拒绝显示，避免静默�
 ```powershell
 npm.cmd ci
 npm.cmd start
+```
+
+在另一个终端执行本地检查和打包。
+
+```powershell
 npm.cmd run verify
 npm.cmd run pack
 ```
@@ -92,7 +97,7 @@ npm.cmd run pack
 各额度 usage/reset。统计延迟、账号/工作区、CLI 版本和日期边界可能造成差异。
 Mock 测试不证明真实账号值与 Settings 一致；真实验收需要两个 RPC 成功。
 
-## 本地文件与验证
+## 数据存储、隐私与验证
 
 仅写入 Electron userData 的 settings/Chromium 运行状态。快照在内存，不持久化官方 usage。
 已移除导出模块、相关 IPC 和 `shell.openPath` 能力，不会删除用户以前生成的导出文件。
@@ -128,10 +133,10 @@ Windows 可把托盘图标收进折叠菜单；如需始终可见，请在系统
 `src/electron/renderer/design-tokens.json` 是同级 `common-spec/monitor-series` 的 v1 快照。
 同步快照后执行 `node scripts/monitor-tokens.js --write` 生成 CSS。verify 与打包前检查生成结果，并在同级规范存在时比对快照。运行时无跨项目依赖。
 
-开发目录可把 `node_modules\electron\dist\electron.exe` 发送快捷方式到桌面，然后修改属性：
+下例中的 `<项目目录>` 需替换为本地仓库的绝对路径。开发目录可把 `node_modules\electron\dist\electron.exe` 发送快捷方式到桌面，然后修改属性：
 
-- 目标：`"<project-root>\node_modules\electron\dist\electron.exe" "<project-root>"`
-- 起始位置：`<project-root>`
+- 目标：`"<项目目录>\node_modules\electron\dist\electron.exe" "<项目目录>"`
+- 起始位置：`<项目目录>`
 - 更改图标：选择项目的 `assets\icon-win.ico`。
 
 仅发送 electron.exe 而不添加项目参数不会启动 HUD。快捷方式使用当前源码，项目目录和 node_modules 需要保留。
