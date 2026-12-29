@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const test = require('node:test');
 
-test('startup and expanded minimum share complete HUD dimensions; mini restores the minimum', () => {
+test('startup and expanded minimum share complete HUD dimensions; mini restores the minimum', async () => {
   const handlers = new Map(); const options = [];
   const display = { workArea: { x: 0, y: 0, width: 1920, height: 1080 } };
   let minimum; let bounds; let appId;
@@ -15,7 +15,8 @@ test('startup and expanded minimum share complete HUD dimensions; mini restores 
     ipcMain: { handle: (key, handler) => handlers.set(key, handler), on() {} },
     screen: { getPrimaryDisplay: () => display, getDisplayNearestPoint: () => display },
     BrowserWindow: class {
-      constructor(value) { options.push(value); bounds = { x: 8, y: 8, width: value.width, height: value.height }; this.webContents = {}; }
+      constructor(value) { options.push(value); bounds = { x: 8, y: 8, width: value.width, height: value.height }; this.webContents = { send() {} }; }
+      isDestroyed() { return false; }
       setOpacity() {} loadFile() {} on() {} once() {}
       getBounds() { return bounds; }
       setMinimumSize(width, height) { minimum = [width, height]; }
@@ -40,6 +41,21 @@ test('startup and expanded minimum share complete HUD dimensions; mini restores 
   handlers.get('window:collapse')(event);
   assert.deepEqual(minimum, [268, 136]);
   assert.deepEqual([bounds.width, bounds.height], [268, 136]);
+  const store = vm.runInContext('officialStore', context);
+  store.refresh = async () => {};
+  const windows = [{ windowDurationMins: 10080 }];
+  store.snapshot = { limits: [{ id: 'codex', windows }] };
+  await vm.runInContext('collectNow()', context);
+  assert.deepEqual(minimum, [268, 88]);
+  windows.push({ windowDurationMins: 300 });
+  await vm.runInContext('collectNow()', context);
+  assert.equal(bounds.height, 136);
+  handlers.get('window:preferences')(event, true);
+  windows.shift();
+  await vm.runInContext('collectNow()', context);
+  assert.equal(bounds.height, 268);
+  handlers.get('window:preferences')(event, false);
+  assert.equal(bounds.height, 88);
   handlers.get('window:preferences')(event, true);
   assert.equal(bounds.height, 268);
   handlers.get('window:expand')(event);

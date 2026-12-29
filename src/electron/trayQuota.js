@@ -2,11 +2,15 @@
 
 const path = require('node:path');
 
-function quotaPresentation(snapshot) {
+function quotaWindows(snapshot) {
   const buckets = snapshot?.limits || [];
   const bucket = buckets.find((entry) => entry.id === 'codex') || (buckets.length === 1 ? buckets[0] : null);
-  const windows = bucket?.windows || [];
-  const selected = windows.find((entry) => entry.windowDurationMins === 300);
+  return (bucket?.windows || []).filter(({ windowDurationMins }) => [300, 10080].includes(windowDurationMins));
+}
+
+function quotaPresentation(snapshot) {
+  const windows = quotaWindows(snapshot);
+  const selected = windows.find((entry) => entry.windowDurationMins === 300) ?? windows[0];
   const remaining = selected?.remainingPercent;
   const value = typeof remaining === 'number' && Number.isFinite(remaining)
     ? Math.floor(Math.min(100, Math.max(0, remaining))) : null;
@@ -21,7 +25,7 @@ function quotaPresentation(snapshot) {
   const updated = snapshot?.limitsUpdatedAt ? new Date(snapshot.limitsUpdatedAt).toLocaleString('en-US') : '';
   return {
     value, stale,
-    tooltip: [value === null ? '5h limits unavailable' : '', ...details,
+    tooltip: [value === null ? 'Limits unavailable' : '', ...details,
       stale ? 'Limits update failed; showing last known data' : '', updated ? `Limits updated ${updated}` : ''].filter(Boolean).join('\n')
   };
 }
@@ -45,4 +49,4 @@ function createTrayQuota({ portrait, platform = process.platform }) {
   };
 }
 
-module.exports = { quotaPresentation, createTrayQuota };
+module.exports = { quotaWindows, quotaPresentation, createTrayQuota };

@@ -22,6 +22,9 @@ test('quota uses official 5h remaining, preserves zero and distinguishes missing
   assert.equal(quotaPresentation(null).value, null);
   const data = snapshot();
   data.limits[0].windows.shift();
+  assert.equal(quotaPresentation(data).value, 23);
+  assert.match(quotaPresentation(data).tooltip, /^Weekly 23% left/);
+  data.limits[0].windows[0].windowDurationMins = 60;
   assert.equal(quotaPresentation(data).value, null);
   data.limits = [{ id: 'a', windows: snapshot(12).limits[0].windows }, { id: 'b', windows: snapshot(99).limits[0].windows }];
   assert.equal(quotaPresentation(data).value, null);
@@ -58,6 +61,13 @@ test('hidden refreshes update tray image; show restores portrait; taskbar is nev
   const stale = snapshot(0); stale.errors.limits = {};
   update(stale);
   assert.equal(path.basename(icons.at(-1)), '0-stale.ico');
+  const weekly = snapshot();
+  weekly.limits[0].windows.shift();
+  update(weekly);
+  assert.equal(path.basename(icons.at(-1)), '23.ico');
+  weekly.errors.limits = {};
+  update(weekly);
+  assert.equal(path.basename(icons.at(-1)), '23-stale.ico');
   update(null);
   assert.equal(path.basename(icons.at(-1)), 'unknown.ico');
   hidden = false;

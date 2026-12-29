@@ -6,7 +6,7 @@ const { app, BrowserWindow, ipcMain, Menu, nativeImage, nativeTheme, screen, ses
 const { CodexAppServerClient } = require('./codexAppServerClient');
 const { OfficialUsageStore } = require('../shared/officialUsage');
 const { installOfflineSessionPolicy, lockWebContents } = require('./offlinePolicy');
-const { createTrayQuota } = require('./trayQuota');
+const { createTrayQuota, quotaWindows } = require('./trayQuota');
 
 const APP_NAME = 'Codex Offline Monitor';
 const APP_ID = 'local.codex.offlinemonitor';
@@ -33,6 +33,7 @@ let refreshTimer = null;
 let quitting = false;
 let latestStats = null;
 let compactMode = false;
+let compactPreferencesOpen = false;
 let moveTimer;
 
 
@@ -90,6 +91,9 @@ async function collectNow({ onShow = false } = {}) {
   latestStats = publicStats();
   if (!quitting && mainWindow && !mainWindow.isDestroyed()) {
     updateTrayQuota();
+    if (compactMode && !compactPreferencesOpen && mainWindow.getBounds().height !== compactSize().height) {
+      fitWindow(compactSize());
+    }
     mainWindow.webContents.send('stats:changed', latestStats);
   }
   return latestStats;
@@ -104,6 +108,10 @@ function applyWindowSettings(settings) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   mainWindow.setOpacity(settings.opacity);
   mainWindow.setAlwaysOnTop(settings.alwaysOnTop);
+}
+
+function compactSize() {
+  return quotaWindows(publicStats()).length === 1 ? { ...COMPACT_SIZE, height: 88 } : COMPACT_SIZE;
 }
 
 function boundsForDisplay(display, position, size) {
@@ -270,11 +278,14 @@ function registerIpc() {
   ipcMain.handle('window:collapse', (event) => {
     requireMainSender(event);
     compactMode = true;
-    fitWindow(COMPACT_SIZE);
+    compactPreferencesOpen = false;
+    fitWindow(compactSize());
   });
   ipcMain.handle('window:preferences', (event, open) => {
     requireMainSender(event);
-    if (compactMode) fitWindow(open === true ? { ...COMPACT_SIZE, height: 268 } : COMPACT_SIZE);
+    if (!compactMode) return;
+    compactPreferencesOpen = open === true;
+    fitWindow(compactPreferencesOpen ? { ...COMPACT_SIZE, height: 268 } : compactSize());
   });
   ipcMain.handle('window:expand', (event) => {
     requireMainSender(event);
