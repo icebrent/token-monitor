@@ -97,6 +97,15 @@ input:checked::after { transform: translateX(14px); background: var(--solid); }
 .compact-reset { margin-left: auto; }
 .compact-quota-track, .compact-quota-fill { display: block; height: var(--size-progress); border-radius: var(--radius-track); background: var(--line); }
 .compact-quota-fill { background: var(--tone); }
+.compact-quota-track { position: relative; }
+.pace-marker { position: absolute; pointer-events: none; }
+.ring .pace-marker { inset: 0; transform: rotate(calc(var(--pace) * 1turn)); }
+.ring .pace-marker::after, .compact-quota-track .pace-marker {
+  position: absolute; top: -2px; width: 2px; border-radius: 1px;
+  background: var(--text); box-shadow: 0 0 0 1px var(--panel);
+}
+.ring .pace-marker::after { content: ""; left: calc(50% - 1px); height: 12px; }
+.compact-quota-track .pace-marker { left: calc(var(--pace) * (100% - 2px)); bottom: 0; }
 .compact-quota-value { color: var(--tone); }
 .compact-quota-separator { display: none; }
 @media(max-width: 282px) { #refresh { display:none !important; } }

@@ -158,6 +158,25 @@ test('lifetime is compact with exact tooltip; mini shows both quota windows and 
   ui.changed({ ...emptyOfficial(), periods: { allTime: { totalTokens: 168000000 } } });
   assert.equal(ui.get('total').textContent, '168M');
 });
+test('weekly markers and tooltips follow fresh limits in both modes', async () => {
+  const ui = renderer(); await new Promise(setImmediate);
+  const limits = mapRateLimits({ rateLimits: {
+    primary: { usedPercent: 20, windowDurationMins: 300, resetsAt: now.getTime() / 1000 + 3600 },
+    secondary: { usedPercent: 60, windowDurationMins: 10080, resetsAt: now.getTime() / 1000 + 362880 }
+  } });
+  const markers = node => node.children.filter(child => child.className === 'pace-marker');
+  const ring = () => ui.get('limits').children[1].children[1];
+  const track = () => ui.get('compact-quota').children[2].children[1];
+  ui.changed({ ...emptyOfficial(), limits });
+  for (const node of [ring(), track()]) assert.equal(markers(node)[0].style['--pace'], 0.6);
+  assert.equal(markers(ui.get('limits').children[0].children[1]).length, 0);
+  assert.equal(markers(ui.get('compact-quota').children[0].children[1]).length, 0);
+  assert.match(ring().title, /Time remaining: 60%.*Pace difference: -20 pp.*1\.50×/s);
+  assert.ok(ui.get('expand').title.includes(ring().title));
+  ui.changed({ ...emptyOfficial(), limits, errors: { limits: { code: 'timeout' } } });
+  for (const node of [ring(), track()]) assert.equal(markers(node).length, 0);
+  assert.doesNotMatch(ui.get('expand').title, /Weekly usage pace/);
+});
 test('mini quota severity follows remaining boundaries and refresh removes old groups', async () => {
   const ui = renderer(); await new Promise(setImmediate);
   for (const [remaining, tone] of [[100, 'healthy'], [31, 'healthy'], [30, 'warning'], [11, 'warning'], [10, 'low'], [0, 'low']]) {

@@ -44,8 +44,21 @@
       : hours ? `Resets in ${hours}h ${minutes % 60}m` : `Resets in ${minutes}m`;
     return { text, title: reset.toLocaleString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) };
   }
+  function weeklyPace({ windowDurationMins, resetsAt, usedPercent }, now = Date.now()) {
+    if (windowDurationMins !== 10080 || !Number.isFinite(resetsAt)) return null;
+    const durationMs = windowDurationMins * 60000;
+    const leftMs = resetsAt * 1000 - now;
+    if (leftMs <= 0 || leftMs > durationMs) return null;
+    const timeLeft = 100 * leftMs / durationMs;
+    const used = Math.min(100, Math.max(0, usedPercent));
+    return {
+      timeLeft,
+      difference: 100 - used - timeLeft,
+      ratio: leftMs === durationMs ? null : used / (100 - timeLeft)
+    };
+  }
   function planLabel(plan) {
     return typeof plan === 'string' && plan ? plan.split('_').map((part) => part[0].toUpperCase() + part.slice(1)).join(' ') : null;
   }
-  return { activity, localDate, duration, resetTime, planLabel };
+  return { activity, localDate, duration, resetTime, weeklyPace, planLabel };
 }));

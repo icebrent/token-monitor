@@ -1,9 +1,18 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { activity, duration, resetTime, planLabel } = require('../../src/shared/usageMetrics');
+const { activity, duration, resetTime, weeklyPace, planLabel } = require('../../src/shared/usageMetrics');
 const { mapUsage } = require('../../src/shared/officialUsage');
 const now = new Date(2026, 9, 2, 18, 0);
+test('weekly pace compares cumulative usage with elapsed time and guards window boundaries', () => {
+  const pace = (seconds, usedPercent = 60, windowDurationMins = 10080) =>
+    weeklyPace({ resetsAt: seconds, usedPercent, windowDurationMins }, 0);
+  assert.deepEqual(pace(362880), { timeLeft: 60, difference: -20, ratio: 1.5 });
+  assert.deepEqual(pace(302400, 25), { timeLeft: 50, difference: 25, ratio: 0.5 });
+  assert.deepEqual(pace(604800, 0), { timeLeft: 100, difference: 0, ratio: null });
+  for (const seconds of [null, NaN, -1, 0, 604801]) assert.equal(pace(seconds), null);
+  assert.equal(pace(3600, 10, 300), null);
+});
 const summary = { lifetimeTokens: 1000, peakDailyTokens: 900, currentStreakDays: 2, longestStreakDays: 3, longestRunningTurnSec: null };
 test('Today is only the exact local official bucket and never falls back to local counts', () => {
   const daily = [{ date: '2026-10-01', tokens: 10 }, { date: '2026-10-02', tokens: 0 }];

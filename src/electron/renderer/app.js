@@ -45,7 +45,20 @@ function optionalStat(id, value, label = null) {
   byId(id + '-card').hidden = value === null || value === undefined;
   if (value !== null && value !== undefined) setText(id, label || format.format(value));
 }
+function paceDetails(pace, percent) {
+  const delta = pace.difference.toLocaleString('en-US', { maximumFractionDigits: 1, signDisplay: 'exceptZero' });
+  const time = pace.timeLeft.toLocaleString('en-US', { maximumFractionDigits: 1 });
+  return `Weekly usage pace\nTime remaining: ${time}%\nQuota remaining: ${percent}%\nPace difference: ${delta} pp`
+    + (pace.ratio === null ? '' : `\nAverage usage: ${pace.ratio.toFixed(2)}× the steady rate`);
+}
+function addPaceMarker(target, pace) {
+  const marker = element('span', undefined, 'pace-marker');
+  marker.setAttribute('aria-hidden', 'true');
+  marker.style.setProperty('--pace', pace.timeLeft / 100);
+  target.append(marker);
+}
 function renderLimits() {
+  const now = new Date();
   const container = byId('limits'); container.replaceChildren();
   const compact = byId('compact-quota'); compact.replaceChildren();
   const warnings = []; const credits = []; const mini = []; const miniDetails = [];
@@ -64,10 +77,17 @@ function renderLimits() {
     if (percent.length > 3) value.classList.add('fraction');
     value.style.setProperty('--remaining', remaining + '%');
     value.append(element('span', status, 'quota-unit'));
+    const pace = stale ? null : metrics.weeklyPace(limit, now.getTime());
+    const details = pace ? paceDetails(pace, percent) : '';
+    if (pace) {
+      addPaceMarker(value, pace);
+      value.title = details;
+      value.setAttribute('aria-label', `${status}\n${details}`);
+    }
     const heading = element('h2', (duration === '5-hour' ? '5h' : duration) + ' remaining');
     heading.title = heading.textContent;
     card.append(heading, value);
-    const reset = metrics.resetTime(limit.resetsAt);
+    const reset = metrics.resetTime(limit.resetsAt, now);
     const text = element('p', reset?.text || 'Reset —', 'reset');
     text.title = reset?.title || 'Reset time unavailable';
     card.append(text);
@@ -86,10 +106,12 @@ function renderLimits() {
       const miniTrack = element('span', undefined, 'compact-quota-track');
       miniTrack.setAttribute('aria-hidden', 'true');
       const miniFill = element('span', undefined, 'compact-quota-fill'); miniFill.style.width = `${remaining}%`; miniTrack.append(miniFill);
+      if (pace) addPaceMarker(miniTrack, pace);
       group.append(heading, miniTrack);
       if (mini.length) { const separator = element('span', ' ', 'compact-quota-separator'); separator.setAttribute('aria-hidden', 'true'); compact.append(separator); }
       compact.append(group); mini.push(group);
-      miniDetails.push(`${duration}\n${percent}% remaining · ${status}` + (reset ? `\n${reset.text}\n${reset.title}` : ''));
+      miniDetails.push((details ? `${details}\n${status}` : `${duration}\n${percent}% remaining · ${status}`)
+        + (reset ? `\n${reset.text}\n${reset.title}` : ''));
     }
   }
   for (const bucket of state.stats?.limits || []) {
