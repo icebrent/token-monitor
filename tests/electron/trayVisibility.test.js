@@ -22,7 +22,8 @@ test('minimize and Show / Hide use tray; quit button and native close exit the a
       setToolTip() {} setContextMenu(items) { this.menu = items; } on() {}
     },
     BrowserWindow: class {
-      constructor() { window = this; this.webContents = { send() {} }; }
+      constructor(bounds) { window = this; this.webContents = { send() {} }; this.bounds = bounds; }
+      getBounds() { return this.bounds; }
       setOpacity() {} loadFile() {} once() {} isDestroyed() { return false; }
       on(name, fn) { events.set(name, fn); }
       isVisible() { return visible; } isMinimized() { return minimized; }
@@ -43,7 +44,7 @@ test('minimize and Show / Hide use tray; quit button and native close exit the a
       : name === './codexAppServerClient' ? { CodexAppServerClient: class {} }
         : name === '../shared/officialUsage' ? { OfficialUsageStore: class { constructor() { this.snapshot = snapshot; } async refresh() {} async refreshOnShow() {} } }
           : name === './offlinePolicy' ? { lockWebContents() {}, installOfflineSessionPolicy() {} }
-            : name === './trayQuota' ? { createTrayQuota: () => ({ update: (_tray, _snapshot, hidden) => calls.push(['quota', hidden]) }) }
+            : name === './trayQuota' ? { quotaWindows: () => [], createTrayQuota: () => ({ update: (_tray, _snapshot, hidden) => calls.push(['quota', hidden]) }) }
               : require(name) });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/electron/main.js'), 'utf8'), context);
   ready(); await new Promise(setImmediate); calls.length = 0;

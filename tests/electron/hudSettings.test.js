@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const test = require('node:test');
 
-test('startup and expanded minimum share complete HUD dimensions; mini restores the minimum', async () => {
+test('startup uses mini dimensions and expanding restores the full HUD', async () => {
   const handlers = new Map(); const options = [];
   const display = { workArea: { x: 0, y: 0, width: 1920, height: 1080 } };
   let minimum; let bounds; let appId;
@@ -32,12 +32,14 @@ test('startup and expanded minimum share complete HUD dimensions; mini restores 
     __dirname: path.join(__dirname, '../../src/electron'), process });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/electron/main.js'), 'utf8'), context);
   vm.runInContext('createWindow(); registerIpc();', context);
-  assert.deepEqual([options[0].width, options[0].height, options[0].minWidth, options[0].minHeight], [378, 676, 378, 676]);
+  assert.deepEqual([options[0].width, options[0].height, options[0].minWidth, options[0].minHeight], [268, 136, 268, 136]);
   assert.equal(path.basename(options[0].icon), process.platform === 'win32' ? 'icon-win.ico' : 'icon.png');
   assert.ok(fs.existsSync(options[0].icon));
   assert.equal(options[0].resizable, false);
   assert.equal(appId, process.platform === 'win32' ? 'local.codex.offlinemonitor' : undefined);
   const event = { sender: vm.runInContext('mainWindow.webContents', context) };
+  handlers.get('window:expand')(event);
+  assert.deepEqual([bounds.width, bounds.height], [378, 676]);
   handlers.get('window:collapse')(event);
   assert.deepEqual(minimum, [268, 136]);
   assert.deepEqual([bounds.width, bounds.height], [268, 136]);

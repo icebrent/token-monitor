@@ -32,7 +32,7 @@ const officialStore = new OfficialUsageStore(officialClient);
 let refreshTimer = null;
 let quitting = false;
 let latestStats = null;
-let compactMode = false;
+let compactMode = true;
 let compactPreferencesOpen = false;
 let moveTimer;
 
@@ -157,7 +157,7 @@ function createWindow() {
   const settings = readSettings();
   applyNativeTheme(settings);
   const display = settings.position ? screen.getDisplayNearestPoint(settings.position) : screen.getPrimaryDisplay();
-  const initialBounds = boundsForDisplay(display, settings.position, NORMAL_MINIMUM_SIZE);
+  const initialBounds = boundsForDisplay(display, settings.position, compactSize());
   mainWindow = new BrowserWindow({
     ...initialBounds,
     minWidth: initialBounds.width,

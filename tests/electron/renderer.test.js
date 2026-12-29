@@ -56,7 +56,11 @@ test('single page HUD removes tabs, daily list, export and lifetime hero wiring'
 test('window is compact and screen aware; production renderer stays network free', () => {
   assert.match(main, /NORMAL_MINIMUM_SIZE = \{ width: 378, height: 676 \}/);
   assert.match(main, /width: 268, height: 136/);
-  assert.match(main, /boundsForDisplay\(display, settings.position, NORMAL_MINIMUM_SIZE\)/);
+  assert.match(main, /let compactMode = true/);
+  assert.match(main, /boundsForDisplay\(display, settings.position, compactSize\(\)\)/);
+  assert.match(html, /<html lang="en" class="mini">/);
+  assert.match(html, /<section id="compact">/);
+  assert.match(script, /const state = \{[^}]*mini: true/);
   assert.doesNotMatch(html, /refresh-interval|type="range"/);
   assert.match(main, /setInterval\(collectNow, 60000\)/);
   assert.doesNotMatch(script + html, /\bfetch\s*\(|XMLHttpRequest|WebSocket|https?:\/\//);

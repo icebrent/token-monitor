@@ -1,6 +1,6 @@
 # Codex Usage Dashboard
 
-这是按 Monitor 系列 v1 设计的 Electron 常驻监控窗，用于查看 Codex 使用量、剩余额度和重置时间。默认 378×676，紧凑模式单行 268×88，双行或无额度数据时 268×136，紧凑设置 268×268。
+这是按 Monitor 系列 v1 设计的 Electron 常驻监控窗，用于查看 Codex 使用量、剩余额度和重置时间。每次启动直接进入紧凑模式，单行 268×88，双行或无额度数据时 268×136，紧凑设置 268×268。展开后为 378×676。
 小工作区按屏幕可用范围收缩，内容可滚动。与 System Performance 一样使用同色不透明底，禁止手动调整大小，90% opacity 开启为 90%，关闭为 100%。
 为了兼容已有设置，应用标识和 userData 目录仍保留 `Codex Offline Monitor`。
 官方 CLI 会访问 Codex backend，应用不再是完全离线的本地 token 分析器。

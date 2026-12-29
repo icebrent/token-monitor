@@ -4,7 +4,7 @@ const api = window.codexOffline;
 const analysis = window.codexAnalysis;
 const metrics = window.codexUsageMetrics;
 
-const state = { stats: null, settings: null, page: 0 };
+const state = { stats: null, settings: null, page: 0, mini: true };
 const byId = (id) => document.getElementById(id);
 const format = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 });
 const exact = new Intl.NumberFormat('en-US');
