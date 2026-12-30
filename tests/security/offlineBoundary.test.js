@@ -64,12 +64,22 @@ test('production dependency and package surfaces contain no removed integration'
   const serialized = JSON.stringify({
     scripts: packageJson.scripts,
     dependencies: packageJson.dependencies,
-    files: packageJson.build.files
+    files: packageJson.build.files,
+    extraResources: packageJson.build.extraResources
   }).toLowerCase();
   for (const forbidden of [
     'electron-updater', 'undici', 'discord', 'tokscale', 'credential',
     'provider', 'sync:worker', 'src/hub', 'src/agent', 'worker/'
   ]) assert.doesNotMatch(serialized, new RegExp(forbidden));
+});
+
+test('packaging includes the upstream MIT notice outside the application archive', () => {
+  const { build } = require('../../package.json');
+  const notice = build.extraResources.find(entry => entry.to === 'LICENSE.token-monitor.txt');
+  assert.equal(notice?.from, 'LICENSE');
+  const license = fs.readFileSync(path.join(root, notice.from), 'utf8');
+  assert.match(license, /Copyright \(c\) 2026 Javis/);
+  assert.match(license, /The above copyright notice and this permission notice shall be included/);
 });
 
 test('renderer session is memory-only and is not a persistent cookie partition', () => {

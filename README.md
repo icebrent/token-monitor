@@ -169,3 +169,5 @@ npm.cmd run dist:win:dir
 本项目从 [Javis603/token-monitor](https://github.com/Javis603/token-monitor) 的源码导入，保留原作者 Javis 的版权声明，采用 [MIT License](LICENSE)。当前版本聚焦于通过官方 Codex CLI 查看账户用量，功能和构建方式以本仓库文档为准。
 
 第三方依赖和协议参考资料沿用各自的许可与使用条款。
+
+打包时，electron-builder 会把根目录的 `LICENSE` 原样复制为 `LICENSE.token-monitor.txt`，放在应用的资源目录中，位于 `app.asar` 外。Windows 和 Linux 使用 `resources/`，macOS 使用应用包内的 `Contents/Resources/`。分发时请保留这份许可和随附的第三方声明。

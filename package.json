@@ -33,6 +33,12 @@
       "assets/tray-quotas/*.ico",
       "package.json"
     ],
+    "extraResources": [
+      {
+        "from": "LICENSE",
+        "to": "LICENSE.token-monitor.txt"
+      }
+    ],
     "mac": {
       "artifactName": "Codex-Offline-Monitor-${version}-${arch}.${ext}",
       "target": [
