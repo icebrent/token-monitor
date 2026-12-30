@@ -1,9 +1,25 @@
 # Codex Usage Dashboard
 
-这是按 Monitor 系列 v1 设计的 Electron 常驻监控窗，用于查看 Codex 使用量、剩余额度和重置时间。每次启动直接进入紧凑模式，单行 268×88，双行或无额度数据时 268×136，紧凑设置 268×268。展开后为 378×676。
-小工作区按屏幕可用范围收缩，内容可滚动。与 System Performance 一样使用同色不透明底，禁止手动调整大小，90% opacity 开启为 90%，关闭为 100%。
-为了兼容已有设置，应用标识和 userData 目录仍保留 `Codex Offline Monitor`。
-官方 CLI 会访问 Codex backend，应用不再是完全离线的本地 token 分析器。
+用一个常驻桌面小窗查看 Codex 剩余额度、重置时间和用量趋势。启动后默认显示紧凑视图，展开可查看每日用量和账户统计。Windows 托盘图标也能显示剩余额度。
+
+数据由官方 Codex CLI 获取。CLI 会连接 Codex 后端，应用本身不读取登录凭据，也不扫描本机会话来估算用量。
+
+## 快速开始
+
+安装 Node.js 22.13 或更高版本和官方 Codex CLI，在终端登录要查看的 Codex 账号。进入仓库根目录后执行以下命令。
+
+```powershell
+npm.cmd ci
+npm.cmd start
+```
+
+无需向本应用提供 API key 或 token。遇到刷新失败时，先确认当前终端能找到已登录的 CLI，再查看[刷新与失败](#刷新与失败)。打包步骤见[本地验证与构建](#本地验证与构建)。
+
+## 窗口与兼容性
+
+界面遵循 Monitor v1。紧凑模式单行为 268×88，双行或无额度数据时为 268×136，紧凑设置为 268×268，展开后为 378×676。窗口根据可用工作区收缩，内容可滚动，不支持手动调整大小。透明度可在 90% 和 100% 之间切换。
+
+为兼容已有设置，应用标识和用户数据目录沿用 `Codex Offline Monitor`。
 
 ## 数据流与安全边界
 
@@ -73,15 +89,7 @@ Tooltip 分别显示 activity/limits 的成功请求时间；快照仅在内存�
 process exit。旧 CLI 或当前账号/backend 可能不支持 experimental usage；此时没有 parser fallback。
 JSON bigint 超出 JavaScript safe integer 范围时拒绝显示，避免静默舍入。
 
-## 安装、运行与构建
-
-需要 Node.js 22.13+、已安装官方 Codex CLI，且已在正常终端使用 CLI 登录目标账号。
-不需要向本应用提供 API key 或 token。
-
-```powershell
-npm.cmd ci
-npm.cmd start
-```
+## 本地验证与构建
 
 在另一个终端执行本地检查和打包。
 
@@ -155,3 +163,9 @@ npm.cmd run dist:win:dir
 - Windows x64，Electron 43.2.0。模拟数据离屏检查普通窗深浅色、紧凑窗、紧凑设置及 310×480 窄窗，使用 100%、125%、150% 页面缩放。窄窗允许纵向滚动。另检查加载与未登录状态。
 - 9 帧 ICO 与成品 EXE 图标资源逐帧一致。检查深浅背景小尺寸、运行窗口 WM_GETICON 和 Shell SHGetFileInfo 返回图标。尚未目测资源管理器和通知区域，也未做物理多屏、真实 DPI 切换或账号用量对账。
 - 新版启动后无主动交互采样 10.03 秒，4 个应用进程共用 0.906 秒 CPU（8 逻辑处理器约 1.13%），末次私有提交合计 232.1 MiB，工作集合计 339.8 MiB（共享页可能重复）。不含 Codex CLI 子进程。短时采样不代表长期平均。
+
+## 来源与许可证
+
+本项目从 [Javis603/token-monitor](https://github.com/Javis603/token-monitor) 的源码导入，保留原作者 Javis 的版权声明，采用 [MIT License](LICENSE)。当前版本聚焦于通过官方 Codex CLI 查看账户用量，功能和构建方式以本仓库文档为准。
+
+第三方依赖和协议参考资料沿用各自的许可与使用条款。
