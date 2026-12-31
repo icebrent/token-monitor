@@ -1,17 +1,36 @@
-# Codex parser cross-validation
+# Historical Codex parser cross-validation
 
-The native parser and tokscale 4.6.1 were compared using the same input.
-Session keys were normalized before grouping by reporting window and model.
-The comparison found a difference between the final cumulative snapshot
-and the sum of individual turn counters. Personal usage totals, dates,
-identifiers and counts are omitted.
+This note documents the retired local JSONL parser. The desktop monitor now
+reads account usage through the official Codex CLI. Do not use the historical
+method to infer current account totals.
+
+## Comparison method
+
+The historical check compared tokscale 4.6.1 with the native parser on the
+same input. Normalize the session identifiers before grouping by model, day
+and reporting window. Compare each usage component independently. When
+totals differ, check the cumulative snapshots in order before attributing a
+difference to rounding or missing events.
+
+The check found that summing latest-turn fields could undercount the
+cumulative counter. The parser therefore preferred cumulative differences
+and used latest-turn fields only when cumulative data was absent. The
+collector also attempted external pricing requests, which conflicted with
+offline operation.
 
 ## Synthetic example
 
-If cumulative counters move from 0 to 100 and then 160, but latest-turn
-counters are 100 and 40, the two methods yield 160 and 140 respectively.
-These values are invented. A repeated cumulative snapshot adds nothing.
+Every value below is invented. Start at zero and assume no counter resets.
 
-The native parser prefers cumulative differences and falls back to
-`last_token_usage` when a cumulative object is absent. The previous collector
-also attempted external pricing requests, which conflicted with offline use.
+| Event | Cumulative total | Latest turn | Cumulative increase |
+| --- | ---: | ---: | ---: |
+| A | 100 | 100 | 100 |
+| B | 160 | 40 | 60 |
+| Repeated snapshot of B | 160 | 40 | 0 |
+
+At B, adding the latest turns gives 140 while the cumulative total is 160.
+The repeated snapshot adds nothing to the cumulative total. Summing its
+latest-turn field again would raise the naive total to 180.
+
+Use synthetic fixtures for published examples. Keep local identifiers,
+timestamps, raw events and actual account totals out of reports.

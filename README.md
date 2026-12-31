@@ -98,9 +98,9 @@ npm.cmd run verify
 npm.cmd run pack
 ```
 
-协议字段来源：当前生产 resolver 在 PATH 上找到的本机 `codex-cli 0.154.0`，通过
+协议参考摘录生成时使用 PATH 中的 `codex-cli 0.154.0`，通过
 `codex app-server generate-ts --experimental --out <temporary-directory>` 重新生成。
-原始相关类型见 `docs/protocol/`，这些是参考摘录，不是可独立编译的 TypeScript 包。
+[协议参考](docs/protocol/README.md)仅用于核对字段，保留生成器的文件头及上游许可说明，不随桌面应用打包。更新 CLI 后请重新核对。
 
 对照同一账号的 Codex Settings usage 时，比较 lifetime、peak、streak、daily 日期/tokens、Plan、
 各额度 usage/reset。统计延迟、账号/工作区、CLI 版本和日期边界可能造成差异。
@@ -158,7 +158,11 @@ npm.cmd run dist:win:dir
 生成 `dist\win-unpacked\Codex Offline Monitor.exe`。可直接为它创建快捷方式，无需项目参数；
 移动时需保留整个 win-unpacked 目录，不能只复制 exe。此构建不发布、不安装，仍需本机安装并登录 Codex CLI。
 
-## Monitor v1 本机验收
+## 构建验收
+
+已在独立目录使用 Electron 43.10.1 和 electron-builder 26.18.0 验证 Windows x64 目录构建，并核对应用资源目录中的上游 MIT 许可。以下界面和性能数据来自上一版测试。
+
+### Monitor v1 历史本机验收
 
 - Windows x64，Electron 43.2.0。模拟数据离屏检查普通窗深浅色、紧凑窗、紧凑设置及 310×480 窄窗，使用 100%、125%、150% 页面缩放。窄窗允许纵向滚动。另检查加载与未登录状态。
 - 9 帧 ICO 与成品 EXE 图标资源逐帧一致。检查深浅背景小尺寸、运行窗口 WM_GETICON 和 Shell SHGetFileInfo 返回图标。尚未目测资源管理器和通知区域，也未做物理多屏、真实 DPI 切换或账号用量对账。
@@ -168,6 +172,6 @@ npm.cmd run dist:win:dir
 
 本项目从 [Javis603/token-monitor](https://github.com/Javis603/token-monitor) 的源码导入，保留原作者 Javis 的版权声明，采用 [MIT License](LICENSE)。当前版本聚焦于通过官方 Codex CLI 查看账户用量，功能和构建方式以本仓库文档为准。
 
-第三方依赖和协议参考资料沿用各自的许可与使用条款。
+第三方依赖和[协议参考资料](docs/protocol/README.md)沿用各自的许可与使用条款。旧版日志分析的[交叉验证方法](docs/codex-parser-cross-validation.md)使用虚构数字举例。
 
 打包时，electron-builder 会把根目录的 `LICENSE` 原样复制为 `LICENSE.token-monitor.txt`，放在应用的资源目录中，位于 `app.asar` 外。Windows 和 Linux 使用 `resources/`，macOS 使用应用包内的 `Contents/Resources/`。分发时请保留这份许可和随附的第三方声明。

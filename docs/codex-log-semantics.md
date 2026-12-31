@@ -19,9 +19,9 @@ bookkeeping replays and add nothing, which prevents duplicate counting. A
 fallback event is deduplicated by its timestamp, turn id, and complete usage
 shape.
 
-This precedence is evidence-based rather than assumed. The real-log
-cross-validation found one session where the cumulative counter exceeded the
-sum of all latest-turn objects. See
+This precedence is evidence-based rather than assumed. Historical
+cross-validation found that cumulative usage could exceed the sum of
+latest-turn values. For the method and a synthetic example, see
 [`codex-parser-cross-validation.md`](codex-parser-cross-validation.md).
 
 Codex follows the OpenAI token convention:
